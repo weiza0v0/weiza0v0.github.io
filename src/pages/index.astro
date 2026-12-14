@@ -1,0 +1,6 @@
+---
+import Base from '../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+const posts = (await getCollection('blog')).sort((a, b) => b.data.date.localeCompare(a.data.date));
+---
+<Base><section class="hero"><div class="eyebrow">A personal learning notebook</div><h1>让抽象的想法，<br/>变得可以理解。</h1><p class="lead">这里记录关于机器学习、数学与代码的探索。通过清晰的文字和可以亲手操作的图解，一点点建立直觉。</p><a href="/blog/">阅读技术笔记</a></section><section><div class="eyebrow">Latest writing / 最新文章</div>{posts.map(p=><div class="entry"><div class="meta">{p.data.date} · 交互式笔记</div><h2><a href={`/blog/${p.id}/`}>{p.data.title}</a></h2><p>{p.data.description}</p></div>)}</section><section><h2>在这里探索</h2><p><a href="/research/">Research · 研究笔记</a>　 /　<a href="/projects/">Projects · 实验与工具</a></p></section></Base>

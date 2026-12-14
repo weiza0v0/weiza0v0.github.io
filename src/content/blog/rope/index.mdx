@@ -1,0 +1,73 @@
+---
+title: 'RoPE：让位置成为一次旋转'
+description: '从一个二维向量开始，理解旋转位置编码如何将相对位置带进注意力计算。'
+date: '2026-12-07'
+tags: ['机器学习', 'a数学', '交互可视化']
+---
+
+import Rotation from './components/Rotation.astro';
+
+*本文用于网页交互测试。*
+
+## 从二维旋转开始
+
+位置编码的一个自然想法是：用旋转角度表示位置。对于二维向量 $x$，旋转不会改变它的长度，只会改变它的方向。
+
+$$
+R(\theta)=\begin{pmatrix}
+\cos\theta & -\sin\theta \\
+\sin\theta & \cos\theta
+\end{pmatrix},\qquad
+R(\theta)\begin{pmatrix}1\\0\end{pmatrix}
+=\begin{pmatrix}\cos\theta\\\sin\theta\end{pmatrix}.
+$$
+
+试着拖动下方蓝色端点，让单位向量绕原点旋转。图中将数学坐标的向上方向映射到屏幕坐标。
+
+<Rotation />
+
+## 为什么能表达相对位置
+
+令位置 $m$ 的查询向量为 $R(m\omega)q$，位置 $n$ 的键向量为 $R(n\omega)k$。它们的内积满足：
+
+$$
+\big(R(m\omega)q\big)^\top\big(R(n\omega)k\big)
+= q^\top R\big((n-m)\omega\big)k.
+$$
+
+这里用到了 $R(\alpha)^\top R(\beta)=R(\beta-\alpha)$。因此，旋转引入的位置项取决于两个位置的差值。实际注意力分数还同时取决于内容向量 $q$ 与 $k$。
+
+## 多个频率，多个尺度
+
+对于偶数维度 $d$，将向量分成 $d/2$ 对坐标，对第 $i$ 对使用频率：
+
+$$
+\omega_i=10000^{-2i/d},\qquad i=0,\ldots,d/2-1.
+$$
+
+位置 $m$ 对应的旋转角为 $m\omega_i$。较高频率随位置变化更快，较低频率则变化更慢。下面为了方便比较，使用 $1, 1/4, 1/16$ 三个演示频率，而非某一模型的完整频率配置。
+
+<Rotation multi />
+
+## 用代码实现
+
+以下展示相邻坐标配对的单个二维子空间；不同模型实现可能采用不同坐标排列，需要与模型的配对约定保持一致。
+
+```typescript
+function rotatePair(x: number, y: number, position: number, frequency: number) {
+  const angle = position * frequency;
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  return [x * c - y * s, x * s + y * c];
+}
+```
+
+RoPE 通常作用于查询和键向量。将每对坐标旋转后再计算注意力，就能在内容匹配中引入相对位置结构。
+
+## 继续探索
+
+- 将位置滑块设为相同值，比较不同频率的角度差异。
+- 在二维演示中旋转一整圈，检查向量长度是否变化。
+- 思考：同一频率转过整圈后，会如何影响远距离位置的区分？
+
+原论文：[RoFormer: Enhanced Transformer with Rotary Position Embedding](https://arxiv.org/abs/2104.09864)。

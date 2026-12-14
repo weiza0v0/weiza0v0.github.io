@@ -1,0 +1,14 @@
+---
+import '../styles/global.css';
+const { title = 'weiza0v0', description = '关于研究、代码与理解的个人笔记。' } = Astro.props;
+const nav = [['/', 'Home'], ['/blog/', 'Blog'], ['/research/', 'Research'], ['/projects/', 'Projects'], ['/about/', 'About']];
+---
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width"/><meta name="description" content={description}/><link rel="icon" href="/favicon.svg"/><link rel="sitemap" href="/sitemap-index.xml"/><link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)}/><title>{title} · Notes & Research</title>
+<script is:inline>try { const t=localStorage.getItem('theme'); document.documentElement.dataset.theme=t || (matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'); } catch {}</script>
+</head>
+<body><a class="skip" href="#main">跳至内容</a><header class="site-header"><a class="brand" href="/">weiza0v0<span> / notes & research</span></a><nav aria-label="主导航">{nav.map(([url, label]) => <a href={url} aria-current={Astro.url.pathname === url || (url !== '/' && Astro.url.pathname.startsWith(url)) ? 'page' : undefined}>{label}</a>)}<button id="theme" aria-label="切换明暗主题">◐</button></nav></header>
+<main id="main"><slot/></main><footer>© {new Date().getFullYear()} weiza0v0 <span>用文字记录，用交互理解。</span></footer>
+<script>document.querySelector('#theme')?.addEventListener('click',()=>{const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('theme',t)}catch{}});</script>
+</body></html>

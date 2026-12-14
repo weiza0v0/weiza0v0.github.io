@@ -1,0 +1,9 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import type { MarkdownHeading } from 'astro';
+import Base from './Base.astro';
+import 'katex/dist/katex.min.css';
+interface Props { frontmatter: CollectionEntry<'blog'>['data']; headings: MarkdownHeading[]; }
+const { frontmatter, headings } = Astro.props;
+---
+<Base title={frontmatter.title} description={frontmatter.description}><div class="meta">FIELD NOTES / <time datetime={frontmatter.date}>{frontmatter.date}</time></div><h1>{frontmatter.title}</h1><p class="lead">{frontmatter.description}</p><p>{frontmatter.tags?.map((tag: string)=><a class="tag" href={`/blog/?tag=${encodeURIComponent(tag)}`}>#{tag}</a>)}</p><div class="article-grid"><article class="prose"><slot/></article><aside class="toc" aria-label="文章目录"><strong>本文目录</strong>{headings.filter((h: {depth: number})=>h.depth===2).map((h: {slug: string; text: string})=><a href={`#${h.slug}`}>{h.text}</a>)}</aside></div></Base>

@@ -1,0 +1,15 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+const posts = (await getCollection('blog')).sort((a, b) => b.data.date.localeCompare(a.data.date));
+const tags = [...new Set(posts.flatMap(p=>p.data.tags || []))] as string[];
+const years = [...new Set(posts.map(p=>String(p.data.date).slice(0,4)))];
+---
+<Base title="Blog"><div class="eyebrow">Writing & interactive explanations</div><h1>技术笔记</h1><p class="lead">从公式到直觉，从理解到实现。</p><label for="search">搜索标题、摘要和标签</label><input id="search" type="search" placeholder="搜索文章…"/><div class="filters"><button data-tag="" aria-pressed="true">全部</button>{tags.map(tag=><button data-tag={tag} aria-pressed="false">{tag}</button>)}</div>{years.map(year=><section data-year><h2>{year}</h2>{posts.filter(p=>String(p.data.date).startsWith(year)).map(p=><article class="entry" data-post data-tags={JSON.stringify(p.data.tags || [])} data-search={`${p.data.title} ${p.data.description} ${(p.data.tags || []).join(' ')}`.toLowerCase()}><div class="meta">{p.data.date}</div><h3><a href={`/blog/${p.id}/`}>{p.data.title}</a></h3><p>{p.data.description}</p>{p.data.tags?.map((t: string)=><span class="tag">#{t}</span>)}</article>)}</section>)}<p id="empty" role="status" hidden>没有找到匹配的文章。</p></Base>
+<script>
+let tag = new URLSearchParams(location.search).get('tag') || '';
+const search = document.querySelector<HTMLInputElement>('#search')!;
+const buttons = document.querySelectorAll<HTMLButtonElement>('[data-tag]');
+function filter(){let n=0;document.querySelectorAll<HTMLElement>('[data-post]').forEach(p=>{p.hidden=!(p.dataset.search!.includes(search.value.trim().toLowerCase()) && (!tag || JSON.parse(p.dataset.tags!).includes(tag)));if(!p.hidden)n++});buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tag===tag)));document.querySelectorAll<HTMLElement>('[data-year]').forEach(s=>s.hidden=!s.querySelector('[data-post]:not([hidden])'));(document.querySelector('#empty') as HTMLElement).hidden=n>0;}
+buttons.forEach(b=>b.addEventListener('click',()=>{tag=b.dataset.tag!;history.replaceState(null,'',tag?'?tag='+encodeURIComponent(tag):location.pathname);filter()}));search.addEventListener('input',filter);filter();
+</script>

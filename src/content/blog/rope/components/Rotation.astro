@@ -1,0 +1,49 @@
+---
+const { multi = false } = Astro.props;
+---
+<rotation-demo data-multi={String(multi)}>
+  <figure>
+    <svg viewBox="0 0 600 230" role="img" aria-label={multi ? '三个不同频率的旋转向量' : '可拖动的二维旋转向量'}>
+      {(multi ? [100,300,500] : [300]).map((cx,i)=><g data-plane data-cx={cx} data-frequency={multi ? [1,.25,.0625][i] : 1}>
+        <circle cx={cx} cy="105" r="72" fill="none" stroke="currentColor" opacity=".15"/>
+        <path d={`M${cx-86} 105H${cx+86}M${cx} 19V191`} stroke="currentColor" opacity=".25"/>
+        <line data-vector x1={cx} y1="105" x2={cx+72} y2="105" stroke="var(--accent)" stroke-width="3"/>
+        <circle data-handle cx={cx+72} cy="105" r="8" fill="var(--accent)"/>
+        <text x={cx} y="220" text-anchor="middle" fill="currentColor" font-size="14">{multi ? `ω = ${[1,.25,.0625][i]}` : '(cos θ, sin θ)'}</text>
+      </g>)}
+    </svg>
+    <label>{multi ? '位置 m' : '旋转角度 θ'} <output>0</output><input aria-label={multi ? '位置' : '旋转角度'} type="range" min="0" max={multi ? 100 : 360} step={multi ? '.1' : '1'} value="0"/></label>
+    <figcaption>{multi ? '移动位置滑块，观察三个二维子空间的不同旋转速度。' : '拖动蓝色端点或使用滑块；键盘方向键也可以调整角度。'}</figcaption>
+  </figure>
+</rotation-demo>
+<style>rotation-demo{display:block;margin:30px 0}figure{margin:0;background:var(--panel);border:1px solid var(--line);padding:24px;border-radius:8px}svg{width:100%;height:auto;display:block;touch-action:pan-y}rotation-demo[data-multi=false] svg{touch-action:none}label{display:block;font-size:15px}output{float:right;font-variant-numeric:tabular-nums}input{display:block;width:100%;accent-color:var(--accent);margin:16px 0}figcaption{color:var(--muted);font-size:14px}[data-handle]{cursor:grab}</style>
+<script>
+class RotationDemo extends HTMLElement {
+  connectedCallback(){
+    const input=this.querySelector<HTMLInputElement>('input')!;
+    const output=this.querySelector('output')!;
+    const svg=this.querySelector('svg')!;
+    const multi=this.dataset.multi==='true';
+    const update=()=>{
+      const value=Number(input.value);
+      output.textContent=multi?value.toFixed(1):`${value}°`;
+      this.querySelectorAll<SVGGElement>('[data-plane]').forEach(p=>{
+        const t=multi?value*Number(p.dataset.frequency):value*Math.PI/180;
+        const x=Number(p.dataset.cx)+72*Math.cos(t),y=105-72*Math.sin(t);
+        const line=p.querySelector('[data-vector]')!,handle=p.querySelector('[data-handle]')!;
+        line.setAttribute('x2',String(x));line.setAttribute('y2',String(y));handle.setAttribute('cx',String(x));handle.setAttribute('cy',String(y));
+      });
+    };
+    input.addEventListener('input',update);
+    if(!multi){
+      let dragging=false;
+      const move=(e:PointerEvent)=>{const matrix=svg.getScreenCTM();if(!matrix)return;const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse());let angle=Math.atan2(105-p.y,p.x-300)*180/Math.PI;if(angle<0)angle+=360;input.value=String(Math.round(angle));update()};
+      svg.addEventListener('pointerdown',e=>{dragging=true;svg.setPointerCapture(e.pointerId);move(e)});
+      svg.addEventListener('pointermove',e=>{if(dragging)move(e)});
+      svg.addEventListener('pointerup',()=>{dragging=false});svg.addEventListener('pointercancel',()=>{dragging=false});
+    }
+    update();
+  }
+}
+if(!customElements.get('rotation-demo'))customElements.define('rotation-demo',RotationDemo);
+</script>
